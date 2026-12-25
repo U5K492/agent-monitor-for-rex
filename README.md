@@ -1,12 +1,14 @@
 # Agent Monitor for Rex
 
-Raycast からローカルの [Rex](https://www.superlogical.com/rex) で動く Codex、Claude Code、Pi を探し、承認や返答を待つペインに移動できます。個人が開発した非公式の macOS 用拡張です。
+[Japanese](README.ja.md)
 
-## 導入手順
+Find local Codex, Claude Code, and Pi agents in [Rex](https://www.superlogical.com/rex) and jump to the pane that needs your approval or reply. This is an unofficial Raycast extension for macOS.
 
-1. Raycast と Rex をインストールし、Rex を `/Applications/Rex.app` に置きます
-2. Rex を開き、いずれかのエージェントを起動します。動作確認には Rex 1.0.1 を使いました
-3. Node.js 24 で以下を実行し、Raycast で List Agents を開きます
+## Run from source
+
+1. Install Raycast and [Rex](https://www.superlogical.com/rex). Place Rex at `/Applications/Rex.app`.
+2. Open Rex and start a local agent. This extension was tested with Rex 1.0.1.
+3. With Node.js 24 installed, run the following commands and open **List Agents** in Raycast.
 
 ```sh
 git clone https://github.com/U5K492/agent-monitor-for-rex.git
@@ -15,36 +17,38 @@ npm ci
 npm run dev
 ```
 
-## 待っているペインへの移動
+## Find an agent
 
-| コマンド・Widget | 使い方 |
-| --- | --- |
-| List Agents | エージェント名、セッション名、ペイン名、ID で絞り込み、Return で移動します。⌘R で更新できます |
-| Jump to Waiting Agent | 待ちが 1 件なら直接移動し、複数なら候補から選べます。ホットキーを割り当てると便利です |
-| Agent Monitor | Raycast の Add Widgets から追加します。承認待ち（Approval）と返答待ち（Reply）を先頭に表示します |
+- **List Agents** lets you search by agent name, session, pane, or ID. Press Return to focus the selected pane or ⌘R to refresh the list.
+- **Jump to Waiting Agent** takes you straight to the only waiting agent. If several agents are waiting, choose one from the list. Assign a hotkey to this command for quick access.
+- **Agent Monitor** shows agents waiting for approval or a reply first. Open **Add Widgets** in Raycast to add it. Hover over an icon to see the pane name and ID.
 
-Widget は表示中に約 10 秒ごとに更新し、非表示中の更新間隔は 1 分に設定しています。アイコンにカーソルを合わせるとペイン名と ID を確認できます。
+The widget refreshes about every 10 seconds while visible. Its background refresh interval is set to one minute.
 
-## 判定の条件とプライバシー
+## How it works
 
-Rex の CLI からローカルのセッション名、ペイン名、プロセス情報、状態報告を取得します。前面のプロセスに対応する報告を特定できない場合は Unknown と表示します。端末の出力は読みません。外部への送信、キー入力、承認の代行は行いません。
+The extension uses the Rex CLI to read local session and pane names, process information, and status reports. If it can't match a report to the foreground process, it shows **Unknown**. It doesn't read terminal output, send data off your Mac, type into panes, or approve requests.
 
-移動直前に対象と状態を確認します。ペインが消えた場合や状態が変わった場合は一覧を更新してください。接続中の Rex ウィンドウが複数ある場合は移動先を選べます。
+Before switching panes, the extension checks the target and its status again. If the pane closed or the status changed, refresh the list. If multiple Rex windows are connected, you can choose which one to focus.
 
-## 開発とライセンス
+## If the list is empty
 
-`npm test`、`npm run lint`、`npm run build` で検証できます。
+Make sure Rex is running from `/Applications/Rex.app`, then press ⌘R in **List Agents**. Only panes on your Mac appear in the list.
 
-[MIT](LICENSE) を適用します。Pi のアイコンの出典とライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) に記載しています。
+## Development and license
 
-## リリースと Store への反映
+Run `npm test`, `npm run lint`, and `npm run build` to verify the extension. Run `node scripts/check-docs.mjs` to check the public documentation for Japanese text. CI runs this check before installing dependencies.
 
-Node.js 24 で `npm version patch --no-git-tag-version` などを使ってバージョンを更新し、CHANGELOG.md と一緒に PR に含めます。マージ後、そのコミットに同じバージョンのタグ（例 `v0.1.1`）を付けて push すると、CI が検証後に GitHub Release を作成します。配布物は拡張本体（.rayext）、Store 提出用のソース（-store.zip）、SHA256SUMS の 3 点です。
+This project uses the [MIT license](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the Pi icon's source and license.
 
-Store の更新には、raycast/extensions の作業ブランチで `extensions/agent-monitor-for-rex` に未コミットの変更がないことを確認し、このリポジトリから次を実行します。
+## Releases and Store updates
+
+With Node.js 24, update the version (for example, with `npm version patch --no-git-tag-version`) and include the changelog in the same pull request. After merging, tag the merge commit with the matching version (for example, `v0.1.1`) and push the tag. CI verifies the build and publishes a GitHub release with the extension package (`.rayext`), Store source archive (`-store.zip`), and `SHA256SUMS`.
+
+To update the Store, check out your submission branch in `raycast/extensions`. Make sure `extensions/agent-monitor-for-rex` has no uncommitted changes. From this repository, run the following command.
 
 ```sh
 sh scripts/sync-store.sh /path/to/extensions
 ```
 
-スクリプトは変更をステージします。過去の CHANGELOG や Store 側で入った修正が失われていないか、`git diff --cached` で確認してからコミットし、審査 PR に反映してください。
+Review the staged changes with `git diff --cached` in the submission checkout. Preserve the Store's release history and any Store-specific fixes before committing and pushing to the pull request.

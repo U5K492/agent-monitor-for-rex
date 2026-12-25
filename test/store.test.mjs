@@ -16,6 +16,10 @@ test("Store export contains screenshots and user instructions without developmen
   assert.equal(manifest.scripts.test, undefined);
   assert.doesNotMatch(read("README.md"), /npm |git clone/);
   assert.match(read("CHANGELOG.md"), /\{PR_MERGE_DATE\}/);
+  for (const name of ["README.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"]) {
+    assert.doesNotMatch(read(name), /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u, `${name} must be English`);
+  }
+  assert.ok(!readdirSync(output).includes("README.ja.md"));
   assert.deepEqual(readdirSync(join(output, "assets")).sort(), ["pi-favicon.svg", "rex.png", "terminal-robot.png"]);
   for (const name of ["LICENSE", "test", "scripts", ".github"]) assert.ok(!readdirSync(output).includes(name));
   assert.equal(readdirSync(join(output, "metadata")).length, 3);

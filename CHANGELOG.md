@@ -2,12 +2,12 @@
 
 ## [Agent Monitor for Rex v0.1.1] - 2026-12-26
 
-- 一覧の更新時に Rex CLI の同時実行を最大 4 件に抑え、全体で 20 秒を超えると取得を打ち切るようにしました
-- ペインに移動できないときの通知を改善しました
-- 2 つのコマンドのサブタイトルに Rex を表示するようにしました
-- 拡張の内部名を agent-monitor-for-rex に変更しました
+- Limited each refresh to four concurrent Rex CLI calls and a total of 20 seconds.
+- Improved the notification shown when the extension can't focus a pane.
+- Added Rex as the subtitle for both commands.
+- Changed the extension's internal name to `agent-monitor-for-rex`.
 
 ## [Initial Release] - 2026-12-26
 
-- ローカルの Codex、Claude Code、Pi を一覧から検索し、対象の Rex ペインへ移動できます
-- Agent Monitor で承認待ちと返答待ちを区別し、Jump to Waiting Agent で待機中のペインに移動できます
+- Search for local Codex, Claude Code, and Pi agents and jump to their panes in Rex.
+- See which agents need approval or a reply in Agent Monitor. Use Jump to Waiting Agent to focus a waiting pane.
