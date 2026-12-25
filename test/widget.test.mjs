@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
+import { agentIcon } from "../src/agent-icon.ts";
 import { monitor, widgetRows } from "../src/monitor.ts";
 
 const normal = Array.from({ length: 12 }, (_, i) => ({ blockId: "work" + i, state: "working" }));
@@ -8,10 +9,10 @@ const waiting = { blockId: "wait", state: "approval" };
 
 test("waiting agents survive the 12 row limit, and actions follow the original pane after a reorder", async () => {
   const clicks = [];
-  const rows = widgetRows([...normal, waiting], (agent) => clicks.push(agent.blockId));
+  const rows = widgetRows([...normal, waiting], (agent) => clicks.push(agent.blockId), "assets");
   assert.equal(rows.length, 12);
   assert.equal(rows[0].id, waiting.blockId);
-  const resolved = widgetRows([...normal, { ...waiting, state: "done" }], () => {});
+  const resolved = widgetRows([...normal, { ...waiting, state: "done" }], () => {}, "assets");
   assert.equal(resolved[0].id, normal[0].blockId);
   await rows[0].focus();
   assert.deepEqual(clicks, [waiting.blockId]);
@@ -59,4 +60,16 @@ test("pending refreshes never overlap or publish after cleanup, even on restart"
   await setImmediate();
   stopAgain();
   assert.deepEqual(snapshots, [{ status: "ready", agents: [] }]);
+});
+
+test("compact rows distinguish agents, requests and duplicate destinations", () => {
+  const agents = ["Codex", "Claude Code", "Pi", "Codex"].map((name, i) => ({
+    name, session: "tools", block: "pane " + i, blockId: "block:abcd000" + i,
+    state: ["approval", "reply", "working", "done"][i],
+  }));
+  const rows = widgetRows(agents, () => {}, "assets");
+  assert.deepEqual(rows.map(row => row.title), ["0000 tools", "tools", "tools", "0003 tools"]);
+  assert.deepEqual(rows.map(row => row.label), ["Approval", "Reply", "Working", "Done"]);
+  assert.deepEqual(rows.map(row => row.icon), agents.map(agent => agentIcon(agent.name, "assets")));
+  assert.equal(rows[0].tooltip, "Codex · tools / pane 0 · block:abcd0000");
 });

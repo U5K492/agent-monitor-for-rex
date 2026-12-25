@@ -10,3 +10,7 @@ raycast-env.d.ts
 *.key
 *.p12
 coverage/
+*.rayext
+/assets/openai-black.svg
+/assets/openai-white.svg
+/assets/claude-rounded.svg

@@ -3,8 +3,7 @@ import { execute, listAgents } from "./rex.ts";
 import { isWaiting } from "./status.ts";
 
 type JumpResult =
-  | { status: "none" | "resolved" | "focused" }
-  | { status: "list"; context: { waitingOnly: true; blockId?: string } };
+  { status: "none" | "resolved" | "focused" } | { status: "list"; context: { waitingOnly: true; blockId?: string } };
 
 export async function jumpToWaiting(run = execute): Promise<JumpResult> {
   const agents = await listAgents(run);

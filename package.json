@@ -2,24 +2,28 @@
   "name": "raycast-rex",
   "title": "Agent Monitor for Rex",
   "version": "0.1.0",
-  "description": "Monitor local agents in Rex.",
-  "icon": "rex.png",
+  "description": "Find local Codex, Claude Code, and Pi agents waiting for approval or a reply and jump to their panes in Rex.",
+  "icon": "terminal-robot.png",
   "author": "U5K492",
-  "categories": ["Developer Tools"],
-  "platforms": ["macOS"],
+  "categories": [
+    "Developer Tools"
+  ],
+  "platforms": [
+    "macOS"
+  ],
   "private": true,
   "type": "module",
   "commands": [
     {
       "name": "list-agents",
       "title": "List Agents",
-      "description": "Check the status of local agents in Rex",
+      "description": "Search local agents by name, session, pane, or ID and focus a pane in Rex.",
       "mode": "view"
     },
     {
       "name": "jump-to-waiting-agent",
       "title": "Jump to Waiting Agent",
-      "description": "Focus an agent waiting for approval or a reply in Rex",
+      "description": "Focus the only waiting agent in Rex or choose among pending requests.",
       "mode": "no-view"
     }
   ],
@@ -27,7 +31,7 @@
     {
       "name": "agent-monitor",
       "title": "Agent Monitor",
-      "description": "See local agents waiting for approval or a reply and focus them in Rex",
+      "description": "Monitor local agents and focus a Rex pane waiting for approval or a reply.",
       "interval": "1m"
     }
   ],
@@ -35,16 +39,25 @@
     "dev": "ray develop",
     "build": "ray build -e dist --exit-on-error -o dist",
     "test": "node --test test/*.test.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix",
+    "bundle": "ray bundle",
+    "publish": "npx @raycast/api@latest publish",
+    "prepublishOnly": "echo 'Use npm run publish for the Raycast Store.' && exit 1"
   },
   "packageManager": "pnpm@12.15.0",
   "dependencies": {
-    "@raycast/api": "2.18.1"
+    "@raycast/api": "2.18.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
-    "@types/react": "^19.3.4",
-    "tsx": "^4.23.16",
-    "typescript": "^5.9.3"
-  }
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "typescript": "^5.9.3",
+    "@raycast/eslint-config": "^2.2.0",
+    "eslint": "^9.39.0",
+    "prettier": "^3.6.0"
+  },
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "license": "MIT"
 }

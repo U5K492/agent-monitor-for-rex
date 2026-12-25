@@ -12,7 +12,8 @@ async function localClients(sessionId: string, run: typeof execute): Promise<Cli
   for (const client of rows(reply.clients)) {
     const { info, principal, client_id, session_ids } = client;
     if (!info || typeof info !== "object" || !("kind" in info) || info.kind !== "app") continue;
-    if (!principal || typeof principal !== "object" || !("transport" in principal) || principal.transport !== "unix") continue;
+    if (!principal || typeof principal !== "object" || !("transport" in principal) || principal.transport !== "unix")
+      continue;
     if (typeof client_id !== "string" || !client_id) continue;
     const label = "label" in info && typeof info.label === "string" && info.label ? info.label : "Rex";
     local.push({ id: client_id, label, attached: Array.isArray(session_ids) && session_ids.includes(sessionId) });

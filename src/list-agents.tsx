@@ -1,5 +1,18 @@
-import { Action, ActionPanel, closeMainWindow, Icon, type LaunchProps, List, showToast, Toast, useNavigation } from "@raycast/api";
+import {
+  environment,
+  Action,
+  ActionPanel,
+  closeMainWindow,
+  Icon,
+  type LaunchProps,
+  List,
+  showToast,
+  Toast,
+  useNavigation,
+  Keyboard,
+} from "@raycast/api";
 import { useEffect, useState } from "react";
+import { agentIcon } from "./agent-icon";
 import { focusAgent, type Client } from "./focus";
 import type { Snapshot } from "./monitor";
 import { listAgents, type Agent } from "./rex";
@@ -37,14 +50,20 @@ function ClientList({ agent, clients }: { agent: Agent; clients: Client[] }) {
           key={client.id}
           title={client.label}
           subtitle={client.id}
-          actions={<ActionPanel><FocusAction agent={agent} clientId={client.id} /></ActionPanel>}
+          actions={
+            <ActionPanel>
+              <FocusAction agent={agent} clientId={client.id} />
+            </ActionPanel>
+          }
         />
       ))}
     </List>
   );
 }
 
-export default function ListAgents({ launchContext }: LaunchProps<{ launchContext: { blockId?: string; waitingOnly?: boolean } }>) {
+export default function ListAgents({
+  launchContext,
+}: LaunchProps<{ launchContext: { blockId?: string; waitingOnly?: boolean } }>) {
   const waitingOnly = launchContext?.waitingOnly === true;
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "loading" });
   const [revision, setRevision] = useState(0);
@@ -59,7 +78,8 @@ export default function ListAgents({ launchContext }: LaunchProps<{ launchContex
         if (active) setSnapshot({ status: "ready", agents });
       },
       (error: unknown) => {
-        if (active) setSnapshot({ status: "failed", message: error instanceof Error ? error.message : "Rex unavailable." });
+        if (active)
+          setSnapshot({ status: "failed", message: error instanceof Error ? error.message : "Rex unavailable." });
       },
     );
     return () => {
@@ -73,7 +93,7 @@ export default function ListAgents({ launchContext }: LaunchProps<{ launchContex
       <Action
         title="Refresh Agents"
         icon={Icon.ArrowClockwise}
-        shortcut={{ modifiers: ["cmd"], key: "r" }}
+        shortcut={Keyboard.Shortcut.Common.Refresh}
         onAction={() => setRevision((value) => value + 1)}
       />
     </ActionPanel>
@@ -96,7 +116,12 @@ export default function ListAgents({ launchContext }: LaunchProps<{ launchContex
       }}
     >
       {snapshot.status === "failed" && (
-        <List.EmptyView icon={Icon.ExclamationMark} title="Unable to Load Agents" description={snapshot.message} actions={actions()} />
+        <List.EmptyView
+          icon={Icon.ExclamationMark}
+          title="Unable to Load Agents"
+          description={snapshot.message}
+          actions={actions()}
+        />
       )}
       {unmatched && (
         <List.EmptyView title="No Matching Agents" description="Try another name or ID." actions={actions()} />
@@ -112,12 +137,15 @@ export default function ListAgents({ launchContext }: LaunchProps<{ launchContex
         <List.Item
           key={agent.blockId}
           id={agent.blockId}
+          icon={agentIcon(agent.name, environment.assetsPath)}
           title={agent.name}
           subtitle={agent.session + " / " + agent.block}
           accessories={[
             { text: agent.windowId.slice(-6), tooltip: "Tab " + agent.windowId },
             { text: agent.blockId.slice(-6), tooltip: "Pane " + agent.blockId },
-            ...(agent.reportedAt ? [{ date: new Date(agent.reportedAt), tooltip: "Reported " + agent.reportedAt }] : []),
+            ...(agent.reportedAt
+              ? [{ date: new Date(agent.reportedAt), tooltip: "Reported " + agent.reportedAt }]
+              : []),
             isWaiting(agent) ? { tag: statusLabel(agent) } : { text: statusLabel(agent) },
           ]}
           actions={actions(agent)}

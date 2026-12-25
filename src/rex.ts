@@ -56,7 +56,8 @@ export async function invoke(run: typeof execute, ...args: string[]) {
     }
     if (error instanceof Error && "killed" in error && error.killed) throw new RexUnavailable("Rex timed out.");
     if (error instanceof Error && "code" in error && error.code === 3) throw new TargetGone("Rex target disappeared.");
-    if (error instanceof Error && "code" in error) throw new RexUnavailable("Could not connect to Rex. Check that Rex is running.");
+    if (error instanceof Error && "code" in error)
+      throw new RexUnavailable("Could not connect to Rex. Check that Rex is running.");
     throw error;
   }
 }
@@ -70,7 +71,11 @@ export async function query(run: typeof execute, ...args: string[]) {
   }
 }
 
-const names = new Map([["codex", "Codex"], ["claude", "Claude Code"], ["pi", "Pi"]]);
+const names = new Map([
+  ["codex", "Codex"],
+  ["claude", "Claude Code"],
+  ["pi", "Pi"],
+]);
 
 async function readAgent(call: (method: string) => Promise<Row>) {
   const process = await call("process");
@@ -88,9 +93,11 @@ async function readAgent(call: (method: string) => Promise<Row>) {
     if (error instanceof RexUnavailable && name) return { name, pid, state: "unavailable" as const };
     throw error;
   }
-  if (!name && !records.some(({ app, owner }) =>
-    app === "pi" && owner && row(owner).name === "node" && row(owner).pid === pid
-  )) return;
+  if (
+    !name &&
+    !records.some(({ app, owner }) => app === "pi" && owner && row(owner).name === "node" && row(owner).pid === pid)
+  )
+    return;
   const agent = name ?? "Pi";
   return { name: agent, pid, ...status(records, pid, agent) };
 }
