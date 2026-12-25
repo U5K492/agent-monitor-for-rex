@@ -1,4 +1,7 @@
 import { type Agent, execute, invoke, listAgents, query, rows } from "./rex.ts";
+import { isWaiting } from "./status.ts";
+
+export class WaitResolved extends Error {}
 
 export type Client = { id: string; label: string };
 type FocusResult = { status: "focused" } | { status: "choose"; clients: Client[] };
@@ -26,8 +29,14 @@ export async function focusAgent(agent: Agent, clientId?: string, run = execute)
   const client = clientId === undefined ? clients[0] : clients.find(({ id }) => id === clientId);
   if (!client) throw new Error("Selected Rex window is unavailable.");
   const [current] = await listAgents(run, agent);
-  if (!current || current.windowId !== windowId || current.pid !== agent.pid ||
-      current.name !== agent.name || current.state !== agent.state) {
+  if (!current || current.windowId !== windowId || current.pid !== agent.pid || current.name !== agent.name) {
+    throw new Error("Agent changed or disappeared. Refresh and try again.");
+  }
+  if (current.state === "unavailable") throw new Error("Agent status unavailable. Try again.");
+  if (current.state !== agent.state) {
+    if (isWaiting(agent) && current.state !== "unknown" && !isWaiting(current)) {
+      throw new WaitResolved("The agent is no longer waiting.");
+    }
     throw new Error("Agent changed or disappeared. Refresh and try again.");
   }
   await invoke(run, "block", "focus", "-s", sessionId, "-w", windowId, blockId);

@@ -15,6 +15,12 @@
       "title": "List Agents",
       "description": "Check the status of local agents in Rex",
       "mode": "view"
+    },
+    {
+      "name": "jump-to-waiting-agent",
+      "title": "Jump to Waiting Agent",
+      "description": "Focus an agent waiting for approval or a reply in Rex",
+      "mode": "no-view"
     }
   ],
   "widgets": [

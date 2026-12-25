@@ -43,7 +43,8 @@ function ClientList({ agent, clients }: { agent: Agent; clients: Client[] }) {
   );
 }
 
-export default function ListAgents({ launchContext }: LaunchProps<{ launchContext: { blockId?: string } }>) {
+export default function ListAgents({ launchContext }: LaunchProps<{ launchContext: { blockId?: string; waitingOnly?: boolean } }>) {
+  const waitingOnly = launchContext?.waitingOnly === true;
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "loading" });
   const [revision, setRevision] = useState(0);
 
@@ -75,15 +76,27 @@ export default function ListAgents({ launchContext }: LaunchProps<{ launchContex
     </ActionPanel>
   );
 
+  const agents = snapshot.status === "ready" ? snapshot.agents : [];
+  const visible = waitingOnly ? agents.filter(isWaiting) : agents;
+  const unavailable = agents.some((agent) => agent.state === "unavailable");
   return (
-    <List isLoading={snapshot.status === "loading"} filtering={false} selectedItemId={launchContext?.blockId}>
+    <List
+      navigationTitle={waitingOnly ? "Waiting Agents" : "List Agents"}
+      isLoading={snapshot.status === "loading"}
+      filtering={false}
+      selectedItemId={launchContext?.blockId}
+    >
       {snapshot.status === "failed" && (
         <List.EmptyView icon={Icon.ExclamationMark} title="Unable to Load Agents" description={snapshot.message} actions={actions()} />
       )}
-      {snapshot.status === "ready" && snapshot.agents.length === 0 && (
-        <List.EmptyView title="No Local Agents" description="Start an agent in Rex, then refresh." actions={actions()} />
+      {snapshot.status === "ready" && visible.length === 0 && (
+        <List.EmptyView
+          title={unavailable ? "Status Unavailable" : waitingOnly ? "No Waiting Agents" : "No Local Agents"}
+          description={waitingOnly ? "Refresh to check again." : "Start an agent in Rex, then refresh."}
+          actions={actions()}
+        />
       )}
-      {snapshot.status === "ready" && snapshot.agents.map((agent) => (
+      {visible.map((agent) => (
         <List.Item
           key={agent.blockId}
           id={agent.blockId}
