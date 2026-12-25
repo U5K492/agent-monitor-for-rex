@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const executable = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
-const execute = promisify(execFile);
+export const execute = promisify(execFile);
 
 export type Agent = {
   name: string;
@@ -26,7 +26,7 @@ function row(value: unknown): Row {
   return value as Row;
 }
 
-function rows(value: unknown): Row[] {
+export function rows(value: unknown): Row[] {
   return Array.isArray(value) ? value.map(row) : invalid();
 }
 
@@ -38,22 +38,31 @@ function label(value: unknown, fallback: string) {
   return typeof value === "string" && value.trim() ? value : fallback.slice(0, 8);
 }
 
-async function query(run: typeof execute, ...args: string[]) {
+export async function invoke(run: typeof execute, ...args: string[]) {
   const env = { ...process.env };
   delete env.REX_SERVER;
   delete env.REX_SESSION;
   delete env.REX_BLOCK;
+  delete env.REX_CLIENT;
   try {
     const { stdout } = await run(executable, ["--autostart=false", ...args], { env, timeout: 5000 });
-    return row(JSON.parse(stdout));
+    return stdout;
   } catch (error) {
-    if (error instanceof SyntaxError) invalid();
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       throw new Error("Rex CLI not found. Install Rex in Applications.");
     }
     if (error instanceof Error && "killed" in error && error.killed) throw new Error("Rex timed out.");
     if (error instanceof Error && "code" in error) throw new Error("Could not connect to Rex. Check that Rex is running.");
     throw error;
+  }
+}
+
+export async function query(run: typeof execute, ...args: string[]) {
+  const output = await invoke(run, ...args);
+  try {
+    return row(JSON.parse(output));
+  } catch {
+    invalid();
   }
 }
 
@@ -65,17 +74,19 @@ function status(records: Row[], pid: number): string {
   return typeof state === "string" && ["working", "done", "idle", "error"].includes(state) ? state : "unknown";
 }
 
-export async function listAgents(run = execute): Promise<Agent[]> {
+export async function listAgents(run = execute, target?: Agent): Promise<Agent[]> {
   const rex = (...args: string[]) => query(run, ...args);
   const host = id((await rex("whoami", "--json")).host_id);
   const sessions = rows((await rex("ls", "--json", "--short=false")).sessions);
   const agents: Agent[] = [];
   for (const session of sessions) {
     const sessionId = id(session.session_id);
+    if (target && target.sessionId !== sessionId) continue;
     const blocks = rows((await rex("block", "ls", "-s", sessionId, "--short=false", "--json")).blocks);
     for (const block of blocks) {
       if (block.flavor !== "com.superlogical.terminal.shell" || id(block.host_id) !== host) continue;
       const blockId = id(block.block_id);
+      if (target && target.blockId !== blockId) continue;
       const call = (method: string) => rex("block", "call", "-s", sessionId, "-b", blockId, method);
       const process = await call("process");
       if (process.last_exit || process.foreground === null) continue;

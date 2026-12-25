@@ -1,11 +1,50 @@
-import { Action, ActionPanel, Icon, List } from "@raycast/api";
+import { Action, ActionPanel, closeMainWindow, Icon, List, showToast, Toast, useNavigation } from "@raycast/api";
 import { useEffect, useState } from "react";
+import { focusAgent, type Client } from "./focus";
 import { listAgents, type Agent } from "./rex";
 
 type Snapshot =
   | { status: "loading" }
   | { status: "failed"; message: string }
   | { status: "ready"; agents: Agent[] };
+
+function FocusAction({ agent, clientId }: { agent: Agent; clientId?: string }) {
+  const { push } = useNavigation();
+
+  async function focus() {
+    try {
+      const result = await focusAgent(agent, clientId);
+      if (result.status === "choose") {
+        await push(<ClientList agent={agent} clients={result.clients} />);
+      } else {
+        await closeMainWindow();
+      }
+    } catch (error) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Unable to Focus Agent",
+        message: error instanceof Error ? error.message : "Rex unavailable.",
+      });
+    }
+  }
+
+  return <Action title="Focus in Rex" icon={Icon.ArrowRight} onAction={focus} />;
+}
+
+function ClientList({ agent, clients }: { agent: Agent; clients: Client[] }) {
+  return (
+    <List navigationTitle="Choose a Rex Window">
+      {clients.map((client) => (
+        <List.Item
+          key={client.id}
+          title={client.label}
+          subtitle={client.id}
+          actions={<ActionPanel><FocusAction agent={agent} clientId={client.id} /></ActionPanel>}
+        />
+      ))}
+    </List>
+  );
+}
 
 export default function ListAgents() {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "loading" });
@@ -27,8 +66,9 @@ export default function ListAgents() {
     };
   }, [revision]);
 
-  const actions = (
+  const actions = (agent?: Agent) => (
     <ActionPanel>
+      {agent && <FocusAction agent={agent} />}
       <Action
         title="Refresh Agents"
         icon={Icon.ArrowClockwise}
@@ -41,10 +81,10 @@ export default function ListAgents() {
   return (
     <List isLoading={snapshot.status === "loading"} filtering={false}>
       {snapshot.status === "failed" && (
-        <List.EmptyView icon={Icon.ExclamationMark} title="Unable to Load Agents" description={snapshot.message} actions={actions} />
+        <List.EmptyView icon={Icon.ExclamationMark} title="Unable to Load Agents" description={snapshot.message} actions={actions()} />
       )}
       {snapshot.status === "ready" && snapshot.agents.length === 0 && (
-        <List.EmptyView title="No Local Agents" description="Start an agent in Rex, then refresh." actions={actions} />
+        <List.EmptyView title="No Local Agents" description="Start an agent in Rex, then refresh." actions={actions()} />
       )}
       {snapshot.status === "ready" && snapshot.agents.map((agent) => (
         <List.Item
@@ -52,8 +92,12 @@ export default function ListAgents() {
           id={agent.blockId}
           title={agent.name}
           subtitle={agent.session + " / " + agent.block}
-          accessories={[{ text: agent.state }]}
-          actions={actions}
+          accessories={[
+            { text: agent.windowId.slice(-6), tooltip: "Tab " + agent.windowId },
+            { text: agent.blockId.slice(-6), tooltip: "Pane " + agent.blockId },
+            { text: agent.state },
+          ]}
+          actions={actions(agent)}
         />
       ))}
     </List>
