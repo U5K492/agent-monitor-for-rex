@@ -1,7 +1,7 @@
 {
   "name": "agent-monitor-for-rex",
   "title": "Agent Monitor for Rex",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find local Codex, Claude Code, and Pi agents waiting for approval or a reply and jump to their panes in Rex.",
   "icon": "terminal-robot.png",
   "author": "U5K492",
