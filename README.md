@@ -9,8 +9,8 @@ Raycast からローカルの [Rex](https://www.superlogical.com/rex) で動く 
 3. Node.js 24 で以下を実行し、Raycast で List Agents を開きます
 
 ```sh
-git clone https://github.com/U5K492/raycast-rex.git
-cd raycast-rex
+git clone https://github.com/U5K492/agent-monitor-for-rex.git
+cd agent-monitor-for-rex
 npm ci
 npm run dev
 ```
