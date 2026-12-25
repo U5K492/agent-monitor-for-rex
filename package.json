@@ -17,6 +17,14 @@
       "mode": "view"
     }
   ],
+  "widgets": [
+    {
+      "name": "agent-monitor",
+      "title": "Agent Monitor",
+      "description": "See local agents waiting for approval or a reply and focus them in Rex",
+      "interval": "1m"
+    }
+  ],
   "scripts": {
     "dev": "ray develop",
     "build": "ray build -e dist --exit-on-error -o dist",

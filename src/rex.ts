@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { type Status, isWaiting, status } from "./status.ts";
+import { type Status, status, waitingFirst } from "./status.ts";
 
 const executable = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
 export const execute = promisify(execFile);
@@ -130,5 +130,5 @@ export async function listAgents(run = execute, target?: Agent): Promise<Agent[]
       });
     }
   }
-  return agents.sort((a, b) => Number(isWaiting(b)) - Number(isWaiting(a)));
+  return agents.sort(waitingFirst);
 }

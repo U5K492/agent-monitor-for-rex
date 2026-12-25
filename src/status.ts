@@ -5,6 +5,10 @@ export function isWaiting({ state }: Status) {
   return state === "reply" || state === "approval";
 }
 
+export function waitingFirst(a: Status, b: Status) {
+  return Number(isWaiting(b)) - Number(isWaiting(a));
+}
+
 export function statusLabel({ state }: Status) {
   if (state === "reply") return "Awaiting reply";
   if (state === "approval") return "Awaiting approval";

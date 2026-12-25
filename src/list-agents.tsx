@@ -1,13 +1,9 @@
-import { Action, ActionPanel, closeMainWindow, Icon, List, showToast, Toast, useNavigation } from "@raycast/api";
+import { Action, ActionPanel, closeMainWindow, Icon, type LaunchProps, List, showToast, Toast, useNavigation } from "@raycast/api";
 import { useEffect, useState } from "react";
 import { focusAgent, type Client } from "./focus";
+import type { Snapshot } from "./monitor";
 import { listAgents, type Agent } from "./rex";
 import { isWaiting, statusLabel } from "./status";
-
-type Snapshot =
-  | { status: "loading" }
-  | { status: "failed"; message: string }
-  | { status: "ready"; agents: Agent[] };
 
 function FocusAction({ agent, clientId }: { agent: Agent; clientId?: string }) {
   const { push } = useNavigation();
@@ -47,7 +43,7 @@ function ClientList({ agent, clients }: { agent: Agent; clients: Client[] }) {
   );
 }
 
-export default function ListAgents() {
+export default function ListAgents({ launchContext }: LaunchProps<{ launchContext: { blockId?: string } }>) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "loading" });
   const [revision, setRevision] = useState(0);
 
@@ -80,7 +76,7 @@ export default function ListAgents() {
   );
 
   return (
-    <List isLoading={snapshot.status === "loading"} filtering={false}>
+    <List isLoading={snapshot.status === "loading"} filtering={false} selectedItemId={launchContext?.blockId}>
       {snapshot.status === "failed" && (
         <List.EmptyView icon={Icon.ExclamationMark} title="Unable to Load Agents" description={snapshot.message} actions={actions()} />
       )}
