@@ -41,7 +41,7 @@ Rex の CLI からローカルのセッション名、ペイン名、プロセ�
 
 Node.js 24 で `npm version patch --no-git-tag-version` などを使ってバージョンを更新し、CHANGELOG.md と一緒に PR に含めます。マージ後、そのコミットに同じバージョンのタグ（例 `v0.1.1`）を付けて push すると、CI が検証後に GitHub Release を作成します。配布物は拡張本体（.rayext）、Store 提出用のソース（-store.zip）、SHA256SUMS の 3 点です。
 
-Store の更新には、raycast/extensions の作業ブランチで `extensions/raycast-rex` に未コミットの変更がないことを確認し、このリポジトリから次を実行します。
+Store の更新には、raycast/extensions の作業ブランチで `extensions/agent-monitor-for-rex` に未コミットの変更がないことを確認し、このリポジトリから次を実行します。
 
 ```sh
 sh scripts/sync-store.sh /path/to/extensions

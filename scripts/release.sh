@@ -9,7 +9,7 @@ fi
 sh scripts/check-release.sh "$1"
 mkdir "$2"
 output=$(cd "$2" && pwd)
-name="raycast-rex-${1#v}"
+name="agent-monitor-for-rex-${1#v}"
 stage=$(mktemp -d)
 node scripts/export-store.mjs "$stage"
 (cd "$stage" && zip -qr "$output/$name-store.zip" .)

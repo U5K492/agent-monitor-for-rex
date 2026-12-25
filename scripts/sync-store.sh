@@ -2,7 +2,7 @@
 set -eu
 
 root=$(git -C "${1:?Pass the Raycast extensions checkout}" rev-parse --show-toplevel)
-dir=extensions/raycast-rex
+dir=extensions/agent-monitor-for-rex
 cd "$(dirname "$0")/.."
 branch=$(git -C "$root" branch --show-current)
 case "$branch" in
@@ -12,7 +12,7 @@ if [ -n "$(git -C "$root" status --porcelain --untracked-files=all -- "$dir")" ]
   echo "Store extension has local changes" >&2
   exit 1
 fi
-node -e 'if (require(process.argv[1]).name !== "raycast-rex") process.exit(1)' "$root/$dir/package.json"
+node -e 'if (require(process.argv[1]).name !== "agent-monitor-for-rex") process.exit(1)' "$root/$dir/package.json"
 stage=$(mktemp -d)
 node scripts/export-store.mjs "$stage"
 if [ -L "$root/$dir" ] || [ -n "$(find "$root/$dir" -name node_modules -prune -o -type l -print)" ]; then
