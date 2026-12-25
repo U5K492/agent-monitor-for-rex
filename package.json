@@ -1,6 +1,6 @@
 {
   "name": "raycast-rex",
-  "title": "Rex",
+  "title": "Agent Monitor for Rex",
   "version": "0.1.0",
   "description": "Monitor local agents in Rex.",
   "icon": "rex.png",
