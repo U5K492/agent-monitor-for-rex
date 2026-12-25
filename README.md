@@ -36,3 +36,15 @@ Rex の CLI からローカルのセッション名、ペイン名、プロセ�
 `npm test`、`npm run lint`、`npm run build` で検証できます。
 
 [MIT](LICENSE) を適用します。Pi のアイコンの出典とライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) に記載しています。
+
+## リリースと Store への反映
+
+Node.js 24 で `npm version patch --no-git-tag-version` などを使ってバージョンを更新し、CHANGELOG.md と一緒に PR に含めます。マージ後、そのコミットに同じバージョンのタグ（例 `v0.1.1`）を付けて push すると、CI が検証後に GitHub Release を作成します。配布物は拡張本体（.rayext）、Store 提出用のソース（-store.zip）、SHA256SUMS の 3 点です。
+
+Store の更新には、raycast/extensions の作業ブランチで `extensions/raycast-rex` に未コミットの変更がないことを確認し、このリポジトリから次を実行します。
+
+```sh
+sh scripts/sync-store.sh /path/to/extensions
+```
+
+スクリプトは変更をステージします。過去の CHANGELOG や Store 側で入った修正が失われていないか、`git diff --cached` で確認してからコミットし、審査 PR に反映してください。
