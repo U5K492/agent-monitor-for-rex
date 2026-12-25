@@ -17,12 +17,14 @@
     {
       "name": "list-agents",
       "title": "List Agents",
+      "subtitle": "Rex",
       "description": "Search local agents by name, session, pane, or ID and focus a pane in Rex.",
       "mode": "view"
     },
     {
       "name": "jump-to-waiting-agent",
       "title": "Jump to Waiting Agent",
+      "subtitle": "Rex",
       "description": "Focus the only waiting agent in Rex or choose among pending requests.",
       "mode": "no-view"
     }
