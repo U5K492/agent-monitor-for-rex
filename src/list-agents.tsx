@@ -2,6 +2,7 @@ import { Action, ActionPanel, closeMainWindow, Icon, List, showToast, Toast, use
 import { useEffect, useState } from "react";
 import { focusAgent, type Client } from "./focus";
 import { listAgents, type Agent } from "./rex";
+import { isWaiting, statusLabel } from "./status";
 
 type Snapshot =
   | { status: "loading" }
@@ -95,7 +96,8 @@ export default function ListAgents() {
           accessories={[
             { text: agent.windowId.slice(-6), tooltip: "Tab " + agent.windowId },
             { text: agent.blockId.slice(-6), tooltip: "Pane " + agent.blockId },
-            { text: agent.state },
+            ...(agent.reportedAt ? [{ date: new Date(agent.reportedAt), tooltip: "Reported " + agent.reportedAt }] : []),
+            isWaiting(agent) ? { tag: statusLabel(agent) } : { text: statusLabel(agent) },
           ]}
           actions={actions(agent)}
         />

@@ -1,12 +1,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { type Status, isWaiting, status } from "./status.ts";
 
 const executable = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
 export const execute = promisify(execFile);
 
-export type Agent = {
+export type Agent = Status & {
   name: string;
-  state: string;
   sessionId: string;
   session: string;
   windowId: string;
@@ -16,6 +16,9 @@ export type Agent = {
 };
 
 type Row = Record<string, unknown>;
+
+class TargetGone extends Error {}
+class RexUnavailable extends Error {}
 
 function invalid(): never {
   throw new Error("Invalid response from Rex.");
@@ -51,8 +54,9 @@ export async function invoke(run: typeof execute, ...args: string[]) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       throw new Error("Rex CLI not found. Install Rex in Applications.");
     }
-    if (error instanceof Error && "killed" in error && error.killed) throw new Error("Rex timed out.");
-    if (error instanceof Error && "code" in error) throw new Error("Could not connect to Rex. Check that Rex is running.");
+    if (error instanceof Error && "killed" in error && error.killed) throw new RexUnavailable("Rex timed out.");
+    if (error instanceof Error && "code" in error && error.code === 3) throw new TargetGone("Rex target disappeared.");
+    if (error instanceof Error && "code" in error) throw new RexUnavailable("Could not connect to Rex. Check that Rex is running.");
     throw error;
   }
 }
@@ -68,10 +72,27 @@ export async function query(run: typeof execute, ...args: string[]) {
 
 const names = new Map([["codex", "Codex"], ["claude", "Claude Code"], ["pi", "Pi"]]);
 
-function status(records: Row[], pid: number): string {
-  const matching = records.filter((record) => record.owner && row(record.owner).pid === pid);
-  const state = matching.length === 1 ? matching[0].state : undefined;
-  return typeof state === "string" && ["working", "done", "idle", "error"].includes(state) ? state : "unknown";
+async function readAgent(call: (method: string) => Promise<Row>) {
+  const process = await call("process");
+  if (process.last_exit || process.foreground === null) return;
+  const foreground = row(process.foreground);
+  const bin = id(foreground.name);
+  const name = names.get(bin);
+  if (!name && bin !== "node") return;
+  const pid = foreground.pid;
+  if (typeof pid !== "number" || !Number.isSafeInteger(pid) || pid <= 0) invalid();
+  let records: Row[];
+  try {
+    records = rows((await call("program_status")).records);
+  } catch (error) {
+    if (error instanceof RexUnavailable && name) return { name, pid, state: "unavailable" as const };
+    throw error;
+  }
+  if (!name && !records.some(({ app, owner }) =>
+    app === "pi" && owner && row(owner).name === "node" && row(owner).pid === pid
+  )) return;
+  const agent = name ?? "Pi";
+  return { name: agent, pid, ...status(records, pid, agent) };
 }
 
 export async function listAgents(run = execute, target?: Agent): Promise<Agent[]> {
@@ -82,31 +103,32 @@ export async function listAgents(run = execute, target?: Agent): Promise<Agent[]
   for (const session of sessions) {
     const sessionId = id(session.session_id);
     if (target && target.sessionId !== sessionId) continue;
-    const blocks = rows((await rex("block", "ls", "-s", sessionId, "--short=false", "--json")).blocks);
+    let blocks: Row[];
+    try {
+      blocks = rows((await rex("block", "ls", "-s", sessionId, "--short=false", "--json")).blocks);
+    } catch (error) {
+      if (error instanceof TargetGone) continue;
+      throw error;
+    }
     for (const block of blocks) {
       if (block.flavor !== "com.superlogical.terminal.shell" || id(block.host_id) !== host) continue;
       const blockId = id(block.block_id);
       if (target && target.blockId !== blockId) continue;
       const call = (method: string) => rex("block", "call", "-s", sessionId, "-b", blockId, method);
-      const process = await call("process");
-      if (process.last_exit || process.foreground === null) continue;
-      const foreground = row(process.foreground);
-      const name = names.get(id(foreground.name));
-      if (!name) continue;
-      const pid = foreground.pid;
-      if (typeof pid !== "number" || !Number.isSafeInteger(pid) || pid <= 0) invalid();
-      const records = rows((await call("program_status")).records);
+      const agent = await readAgent(call).catch((error) => {
+        if (error instanceof TargetGone) return;
+        throw error;
+      });
+      if (!agent) continue;
       agents.push({
-        name,
-        state: status(records, pid),
+        ...agent,
         sessionId,
         session: label(session.label, sessionId),
         windowId: id(block.window_id),
         blockId,
         block: label(block.label, blockId),
-        pid,
       });
     }
   }
-  return agents;
+  return agents.sort((a, b) => Number(isWaiting(b)) - Number(isWaiting(a)));
 }
