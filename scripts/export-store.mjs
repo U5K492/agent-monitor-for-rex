@@ -37,7 +37,7 @@ const changes = readFileSync("CHANGELOG.md", "utf8").replace(/^(## \[.+?\] - )\d
 writeFileSync(join(output, "CHANGELOG.md"), changes);
 cpSync("src", join(output, "src"), { recursive: true });
 mkdirSync(join(output, "metadata"));
-for (const number of [1, 2, 3]) {
+for (const number of [1, 2]) {
   const file = "metadata/screenshot-" + number + ".png";
   copyFileSync(file, join(output, file));
 }

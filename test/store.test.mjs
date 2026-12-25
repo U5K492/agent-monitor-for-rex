@@ -18,7 +18,8 @@ test("Store export contains screenshots and user instructions without developmen
   assert.match(read("CHANGELOG.md"), /\{PR_MERGE_DATE\}/);
   assert.deepEqual(readdirSync(join(output, "assets")).sort(), ["pi-favicon.svg", "rex.png", "terminal-robot.png"]);
   for (const name of ["LICENSE", "test", "scripts", ".github"]) assert.ok(!readdirSync(output).includes(name));
-  for (const number of [1, 2, 3]) {
+  assert.equal(readdirSync(join(output, "metadata")).length, 2);
+  for (const number of [1, 2]) {
     const png = readFileSync(join(output, "metadata", "screenshot-" + number + ".png"));
     assert.equal(png.readUInt32BE(16), 2000);
     assert.equal(png.readUInt32BE(20), 1250);
