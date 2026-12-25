@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { focusAgent, type Client } from "./focus";
 import type { Snapshot } from "./monitor";
 import { listAgents, type Agent } from "./rex";
+import { searchAgents } from "./search";
 import { isWaiting, statusLabel } from "./status";
 
 function FocusAction({ agent, clientId }: { agent: Agent; clientId?: string }) {
@@ -47,6 +48,8 @@ export default function ListAgents({ launchContext }: LaunchProps<{ launchContex
   const waitingOnly = launchContext?.waitingOnly === true;
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "loading" });
   const [revision, setRevision] = useState(0);
+  const [query, setQuery] = useState("");
+  const [selection, setSelection] = useState(launchContext?.blockId);
 
   useEffect(() => {
     let active = true;
@@ -77,19 +80,28 @@ export default function ListAgents({ launchContext }: LaunchProps<{ launchContex
   );
 
   const agents = snapshot.status === "ready" ? snapshot.agents : [];
-  const visible = waitingOnly ? agents.filter(isWaiting) : agents;
+  const { visible, selectedItemId, unmatched } = searchAgents(agents, query, waitingOnly, selection);
   const unavailable = agents.some((agent) => agent.state === "unavailable");
   return (
     <List
       navigationTitle={waitingOnly ? "Waiting Agents" : "List Agents"}
       isLoading={snapshot.status === "loading"}
       filtering={false}
-      selectedItemId={launchContext?.blockId}
+      searchBarPlaceholder="Search by agent, session, pane, or ID"
+      searchText={query}
+      onSearchTextChange={setQuery}
+      selectedItemId={selectedItemId}
+      onSelectionChange={(id) => {
+        if (snapshot.status === "ready") setSelection(id ?? undefined);
+      }}
     >
       {snapshot.status === "failed" && (
         <List.EmptyView icon={Icon.ExclamationMark} title="Unable to Load Agents" description={snapshot.message} actions={actions()} />
       )}
-      {snapshot.status === "ready" && visible.length === 0 && (
+      {unmatched && (
+        <List.EmptyView title="No Matching Agents" description="Try another name or ID." actions={actions()} />
+      )}
+      {snapshot.status === "ready" && !unmatched && visible.length === 0 && (
         <List.EmptyView
           title={unavailable ? "Status Unavailable" : waitingOnly ? "No Waiting Agents" : "No Local Agents"}
           description={waitingOnly ? "Refresh to check again." : "Start an agent in Rex, then refresh."}
